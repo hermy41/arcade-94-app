@@ -1,30 +1,37 @@
-name: Build Arcade 94 Android APK
+name: Build Arcade 94 Android APK (v35 Zero-Lag)
 
 on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
-      - name: Setup Java 17
+      - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Unpack Arcade 94 ZIP & apply custom logo if present
+      - name: Unpack latest Arcade 94 ZIP & apply custom logo if present
         run: |
-          ZIP=$(ls -1 *.zip | head -n 1)
+          ZIP=$(ls -1 *v35*.zip *.zip 2>/dev/null | head -n 1)
+          echo "Unpacking $ZIP"
           unzip -o "$ZIP" -x ".github/*" -d .
           CUSTOM_ICON=$(ls -1 *.png *.jpg *.jpeg *.webp 2>/dev/null | head -n 1 || true)
           if [ -n "$CUSTOM_ICON" ]; then cp "$CUSTOM_ICON" assets/icon.png; fi
@@ -35,23 +42,42 @@ jobs:
             python3 -m pip install --break-system-packages --quiet pillow || (sudo apt-get update && sudo apt-get install -y python3-pil)
           fi
 
-      - name: Build Capacitor Android Project & Patch Performance
+      - name: Install Capacitor 8, bundle 5 offline arcade fonts & patch Android
         run: |
           npm install
+          python3 scripts/bundle-fonts.py
           npx cap add android
           python3 scripts/patch-android.py
-          npx cap copy android
+          npx cap sync android
 
-      - name: Compile Android APK
+      - name: Decode optional Release Keystore (if configured in Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../Arcade_94_v34.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/arcade94-release.jks"
+          fi
 
-      - name: Upload Arcade 94 APK
+      - name: Compile R8-Optimized Signed Release APK
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/arcade94-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Arcade_94_v35.apk
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/arcade94-release.jks"
+
+      - name: Upload Arcade 94 v35 APK
         uses: actions/upload-artifact@v4
         with:
-          name: Arcade_94_v34_APK
-          path: Arcade_94_v34.apk
+          name: Arcade_94_v35_APK
+          retention-days: 14
+          path: Arcade_94_v35.apk
           
