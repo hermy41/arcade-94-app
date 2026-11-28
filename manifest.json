@@ -1,0 +1,28 @@
+{
+  "name": "Arcade 94 \u00b7 Retro Handheld Hub",
+  "short_name": "Arcade 94",
+  "description": "Standalone offline retro handheld arcade suite featuring Pacific Wings, Final Gear, Metal Fury, and Island Misfits.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0b0d16",
+  "theme_color": "#0b0d16",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
