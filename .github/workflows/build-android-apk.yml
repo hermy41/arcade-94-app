@@ -80,4 +80,3 @@ jobs:
           name: Arcade_94_v35_APK
           retention-days: 14
           path: Arcade_94_v35.apk
-          
